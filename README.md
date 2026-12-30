@@ -308,9 +308,11 @@ npm run build
 
 ## 12. Deployment Overview
 
-1. **Managed MySQL:** Provision a MySQL 8 instance (e.g., Aiven, TiDB Cloud, or Railway) and run `database/schema.sql`.
-2. **Backend (Render):** Connect the repository using `render.yaml`, set the production environment variables (`CLIENT_URL`, `DB_*`, `DB_SSL=true`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=none`), deploy, and run `npm run seed:admin` once in the Render shell.
+1. **Managed MySQL (TiDB Cloud Starter):** Provision a free MySQL-compatible Starter instance at [tidbcloud.com](https://tidbcloud.com/) and run `database/schema.sql` in its SQL Editor.
+2. **Backend (Render):** Create a Free Web Service (`rootDir: backend`, `npm install` / `npm start`, or use `render.yaml`), set the production environment variables (`CLIENT_URL`, `DB_*`, `DB_PORT=4000`, `DB_SSL=true`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=none`), and deploy. Seed the initial administrator by running `npm run seed:admin` from a local `backend/` terminal pointing to your production `DB_*` credentials.
 3. **Frontend (Vercel):** Set root directory to `frontend`, add `VITE_API_URL=https://<your-backend>.onrender.com/api`, and deploy. `frontend/vercel.json` handles SPA route rewrites automatically.
+
+For full deployment, redeployment, and verification procedures, see [BRD.md Section 18](./BRD.md#18-deployment).
 
 ### Live Application URL
 - **Frontend (Vercel):** https://issue-tracker-system-nine.vercel.app

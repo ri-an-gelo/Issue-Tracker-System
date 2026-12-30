@@ -146,40 +146,60 @@ See `database/schema.sql` and the ER diagram in `README.md`.
 
 ## 18. Deployment
 
-### 18.1 Hosting Topology
-- **Frontend Hosting:** **Vercel** (static React/Vite build served via CDN with SPA rewrites in `frontend/vercel.json`).
-- **Backend Hosting:** **Render** (Node.js web service configured via `render.yaml`, health check at `/api/health`).
-- **Database Hosting:** **Managed MySQL** (e.g., Aiven for MySQL, TiDB Cloud Serverless, or Railway MySQL) with TLS enabled.
+### 18.1 Hosting Topology & Live URLs
+- **Frontend Hosting:** **Vercel** — static React/Vite SPA served over HTTPS CDN with client-side route rewrites in `frontend/vercel.json`.
+  - Live URL: `https://issue-tracker-system-nine.vercel.app`
+- **Backend Hosting:** **Render** — Node.js Free Web Service (`rootDir: backend`, health check at `/api/health`).
+  - Live API URL: `https://issue-tracker-system-fn9w.onrender.com`
+- **Database Hosting:** **TiDB Cloud Starter (Serverless)** — MySQL-compatible managed database (`issue_tracker_db`, port `4000`, TLS enabled via `DB_SSL=true`).
 
-### 18.2 External Services
-- Git hosting (GitHub) connected to Vercel and Render for automatic deployments.
-- Managed MySQL 8 instance with remote TLS connectivity.
+### 18.2 Deployment Approach & Required External Services
+- **Source Control & CI/CD:** **GitHub** (`ri-an-gelo/Issue-Tracker-System`, `main` branch) connected to both Vercel and Render for automatic build-and-deploy on push.
+- **Database:** **TiDB Cloud** (MySQL-compatible, TLS-encrypted public endpoint).
+- **Cross-Origin Authentication:** Because the frontend (`*.vercel.app`) and backend (`*.onrender.com`) are hosted on separate HTTPS domains, authentication uses `HttpOnly` cookies configured with `COOKIE_SECURE=true` and `COOKIE_SAME_SITE=none`, paired with strict CORS allowlisting (`CLIENT_URL`) and `app.set('trust proxy', 1)` on Express.
 
 ### 18.3 Environment Variables
-- **Backend (Render):** `NODE_ENV=production`, `PORT=5000`, `CLIENT_URL=<https://your-app.vercel.app>`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME=issue_tracker_db`, `DB_SSL=true`, `JWT_SECRET`, `JWT_EXPIRES_IN=7d`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=none`.
-- **Frontend (Vercel):** `VITE_API_URL=<https://your-api.onrender.com/api>`.
+- **Backend (Render):**
+  - `NODE_ENV=production`
+  - `PORT=5000`
+  - `CLIENT_URL=https://issue-tracker-system-nine.vercel.app`
+  - `DB_HOST=<tidb-cloud-host>`
+  - `DB_PORT=4000`
+  - `DB_USER=<tidb-cloud-user>`
+  - `DB_PASSWORD=<tidb-cloud-password>`
+  - `DB_NAME=issue_tracker_db`
+  - `DB_SSL=true`
+  - `JWT_SECRET=<random-secret-at-least-32-chars>`
+  - `JWT_EXPIRES_IN=7d`
+  - `COOKIE_SECURE=true`
+  - `COOKIE_SAME_SITE=none`
+- **Frontend (Vercel):**
+  - `VITE_API_URL=https://issue-tracker-system-fn9w.onrender.com/api`
 
 ### 18.4 Database Initialization
-1. Connect to the managed MySQL database using a SQL client (MySQL Workbench / CLI / provider console).
-2. Execute `database/schema.sql` to create `issue_tracker_db` and all four tables with indexes and foreign keys.
-3. From the deployed backend shell, set `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` temporarily and execute `npm run seed:admin`.
+1. Open the **TiDB Cloud SQL Editor** for the `issue-tracker-db` Starter instance.
+2. Paste and execute `database/schema.sql` (run all statements at once) to create `issue_tracker_db` and the `users`, `issues`, `comments`, and `issue_history` tables.
+3. Seed the initial administrator account securely from a local `backend/` terminal (Render's free tier does not include a web Shell tab) by temporarily setting `DB_HOST`, `DB_PORT=4000`, `DB_USER`, `DB_PASSWORD`, `DB_NAME=issue_tracker_db`, `DB_SSL=true`, `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in the shell and running:
+   ```bash
+   npm run seed:admin
+   ```
 
 ### 18.5 Initial Deployment Steps
 1. Push the repository to GitHub (confirming `.env` files are excluded by `.gitignore`).
-2. Provision the managed MySQL database and run `database/schema.sql`.
-3. Create the Render Web Service using `render.yaml` (`rootDir: backend`, `buildCommand: npm install`, `startCommand: npm start`). Populate all environment variables.
-4. Create the Vercel project with root directory `frontend`, set `VITE_API_URL`, and deploy.
-5. Update Render's `CLIENT_URL` environment variable to the final Vercel URL and redeploy the backend if needed.
-6. Run `npm run seed:admin` once in the Render shell to create the initial administrator.
+2. Provision a **TiDB Cloud Starter** (MySQL Compatible) instance and execute `database/schema.sql`.
+3. On **Render**, create a **Web Service** (`Free` instance) connected to the GitHub repository with `Root Directory: backend`, `Build Command: npm install`, and `Start Command: npm start` (or use `render.yaml`). Configure all backend environment variables (using a temporary `CLIENT_URL` until Vercel is ready).
+4. On **Vercel**, import the GitHub repository with `Root Directory: frontend`, set `VITE_API_URL=https://<your-render-service>.onrender.com/api`, and deploy.
+5. In **Render → Environment**, update `CLIENT_URL` to the final Vercel URL (without a trailing slash) and click **Save, rebuild, and deploy**.
+6. Run `npm run seed:admin` against the production database to create the initial administrator account.
 
 ### 18.6 Updating & Redeployment Procedure
-1. Commit and push changes to the main branch on GitHub.
-2. Render automatically rebuilds and restarts the backend; Vercel automatically rebuilds and publishes the frontend.
-3. If database schema changes are introduced, apply the SQL migration script carefully on the managed MySQL database before verifying the new release.
+1. Make and test changes locally, then commit and push to the `main` branch on GitHub.
+2. **Render** automatically detects the push, reinstalls backend dependencies if needed, and restarts the API service.
+3. **Vercel** automatically rebuilds the Vite production bundle and publishes the updated frontend.
+4. If database schema changes are introduced, run the SQL migration statements in the TiDB Cloud SQL Editor before verifying the updated release.
 
 ### 18.7 Production Verification Checklist
-- `GET https://<backend>/api/health` returns `200 OK`.
-- Register a new user account and confirm login persists across page refresh.
+- `GET https://issue-tracker-system-fn9w.onrender.com/api/health` returns `200 OK` with `Access-Control-Allow-Origin: https://issue-tracker-system-nine.vercel.app`.
+- Open `https://issue-tracker-system-nine.vercel.app/login`, register or sign in, and confirm the session persists across page refresh.
 - Log in as Administrator and verify Admin Dashboard KPIs match database counts.
-- Create, edit, assign, update status, comment on, and delete a test issue.
-- Confirm activity history logs every change and remove any test records before final handover.
+- Create, edit, assign, update status, comment on, and delete a test issue, confirming `issue_history` logs every change.
