@@ -313,7 +313,8 @@ npm run build
 3. **Frontend (Vercel):** Set root directory to `frontend`, add `VITE_API_URL=https://<your-backend>.onrender.com/api`, and deploy. `frontend/vercel.json` handles SPA route rewrites automatically.
 
 ### Live Application URL
-*Not yet deployed — insert your live Vercel & Render URLs here after deployment.*
+- **Frontend (Vercel):** https://issue-tracker-system-nine.vercel.app
+- **Backend API (Render):** https://issue-tracker-system-fn9w.onrender.com/api/health
 
 ---
 
