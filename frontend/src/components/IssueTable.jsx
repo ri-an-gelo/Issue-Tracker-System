@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpDown, Eye, Pencil, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Eye, Pencil, Trash2, MessageSquare } from 'lucide-react';
 import { StatusBadge, PriorityBadge, CategoryBadge } from './Badges';
 import { formatDate } from '../utils/formatters';
 import { useAuth } from '../context/AuthContext';
@@ -63,14 +63,25 @@ export default function IssueTable({
                     #{issue.id}
                   </Link>
                 </td>
-                <td style={{ maxWidth: 280 }}>
-                  <Link
-                    to={`/issues/${issue.id}`}
-                    className="fw-semibold text-dark text-decoration-none d-block text-truncate"
-                    title={issue.title}
-                  >
-                    {issue.title}
-                  </Link>
+                <td style={{ maxWidth: 300 }}>
+                  <div className="d-flex align-items-center gap-2">
+                    <Link
+                      to={`/issues/${issue.id}`}
+                      className="fw-semibold text-dark text-decoration-none text-truncate"
+                      title={issue.title}
+                    >
+                      {issue.title}
+                    </Link>
+                    {Number(issue.comments_count) > 0 && (
+                      <span
+                        className="its-comment-pill flex-shrink-0"
+                        title={`${issue.comments_count} comment(s)`}
+                      >
+                        <MessageSquare size={11} />
+                        {issue.comments_count}
+                      </span>
+                    )}
+                  </div>
                 </td>
                 <td>
                   <CategoryBadge category={issue.category} />
@@ -98,7 +109,7 @@ export default function IssueTable({
                 <td className="small text-secondary text-nowrap">{issue.created_by_name}</td>
                 <td className="small text-nowrap">
                   {issue.assigned_to_name ? (
-                    <span className="text-dark">{issue.assigned_to_name}</span>
+                    <span className="text-dark fw-medium">{issue.assigned_to_name}</span>
                   ) : (
                     <span className="text-muted fst-italic">Unassigned</span>
                   )}
@@ -108,7 +119,7 @@ export default function IssueTable({
                   <div className="d-flex justify-content-end gap-1">
                     <Link
                       to={`/issues/${issue.id}`}
-                      className="btn btn-sm btn-outline-secondary p-1 px-2"
+                      className="btn btn-sm btn-outline-secondary btn-icon"
                       title="View issue"
                     >
                       <Eye size={14} />
@@ -116,7 +127,7 @@ export default function IssueTable({
                     {canEdit && (
                       <Link
                         to={`/issues/${issue.id}/edit`}
-                        className="btn btn-sm btn-outline-secondary p-1 px-2"
+                        className="btn btn-sm btn-outline-secondary btn-icon"
                         title="Edit issue"
                       >
                         <Pencil size={14} />
@@ -125,7 +136,7 @@ export default function IssueTable({
                     {isAdmin && onDeleteRequest && (
                       <button
                         type="button"
-                        className="btn btn-sm btn-outline-danger p-1 px-2"
+                        className="btn btn-sm btn-outline-danger btn-icon"
                         title="Delete issue"
                         onClick={() => onDeleteRequest(issue)}
                       >
